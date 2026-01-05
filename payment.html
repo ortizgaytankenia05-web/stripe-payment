@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payment Page</title>
+  <script src="https://js.stripe.com/v3/"></script>
+  <style>
+    body { font-family: sans-serif; padding: 40px; background: #f5f6f8; }
+    .container { max-width: 400px; margin: auto; background: white; padding: 24px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+    label { display: block; margin-top: 12px; font-size: 14px; }
+    input { width: 100%; padding: 10px; margin-top: 6px; border-radius: 8px; border: 1px solid #ccc; }
+    button { margin-top: 20px; width: 100%; padding: 12px; border: none; border-radius: 8px; background: #4f46e5; color: white; font-size: 16px; cursor: pointer; }
+    button:hover { background: #4338ca; }
+    .receipt { margin-top: 24px; padding: 16px; background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; display: none; }
+    #card-element { padding: 12px; border: 1px solid #ccc; border-radius: 8px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Payment</h2>
+
+    <label>Full Name</label>
+    <input id="name" placeholder="John Doe">
+
+    <label>Email</label>
+    <input id="email" type="email" placeholder="john@email.com">
+
+    <label>Amount</label>
+    <input id="amount" type="number" placeholder="50.00">
+
+    <label>Card Details</label>
+    <div id="card-element"></div>
+    <div id="card-errors" role="alert" style="color:red; margin-top:8px;"></div>
+
+    <button id="pay-button">Pay</button>
+
+    <div class="receipt" id="receipt"></div>
+  </div>
+
+  <script>
+    // 🔹 PASTE YOUR STRIPE TEST PUBLISHABLE KEY HERE 🔹
+    const stripe = Stripe('pk_live_51Sm5bH4GSZCTmRRzCekOi4RwPYGmFTlWT9mkCAcnMc3l8HDvj3b8ZDZvRLlypm42hhYM5sfOddFQi68o2NYQQckg00Jo8i9BLi');
+
+    const elements = stripe.elements();
+    const card = elements.create('card');
+    card.mount('#card-element');
+
+    const payButton = document.getElementById('pay-button');
+
+    payButton.addEventListener('click', async function(e) {
+      e.preventDefault();
+
+      const name = document.getElementById('name').value;
+      const email = document.getElementById('email').value;
+      const amount = document.getElementById('amount').value;
+
+      if (!name || !email || !amount) {
+        alert('Please fill out all fields');
+        return;
+      }
+
+      const {error, paymentMethod} = await stripe.createPaymentMethod({
+        type: 'card',
+        card: card,
+        billing_details: { name: name, email: email }
+      });
+
+      if (error) {
+        document.getElementById('card-errors').textContent = error.message;
+      } else {
+        const receipt = document.getElementById('receipt');
+        receipt.style.display = 'block';
+        receipt.innerHTML = `
+          <strong>Payment Successful (Test Mode)</strong><br><br>
+          Name: ${name}<br>
+          Email: ${email}<br>
+          Amount Paid: $${amount}<br>
+          Receipt #: ${Math.floor(Math.random() * 1000000)}
+        `;
+        card.clear();
+      }
+    });
+  </script>
+</body>
+</html>
